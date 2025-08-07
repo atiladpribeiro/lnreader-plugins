@@ -6,7 +6,7 @@ import { defaultCover } from '@libs/defaultCover';
 import { NovelStatus } from '@libs/novelStatus';
 
 class NovelMania implements Plugin.PluginBase {
-  id = 'novelmania.com.br';
+  id = 'novelmania';
   name = 'Novel Mania';
   icon = 'src/pt-br/novelmania/icon.png';
   site = 'https://novelmania.com.br';
@@ -17,28 +17,33 @@ class NovelMania implements Plugin.PluginBase {
     pageNo: number,
     { filters }: Plugin.PopularNovelsOptions<typeof this.filters>,
   ): Promise<Plugin.NovelItem[]> {
-    let url = `${this.site}/novels?titulo=`;
-    url += `&categoria=${filters?.genres.value}`;
-    url += `&status=${filters?.status.value}`;
-    url += `&nacionalidade=${filters?.type.value}`;
-    url += `&ordem=${filters?.ordem.value}`;
-    url += `&page=${pageNo}`;
+    let url = `${this.site}/novels?`;
+    if (filters) {
+      url += `&categoria=${filters.genres.value}`;
+      url += `&status=${filters.status.value}`;
+      url += `&nacionalidade=${filters.type.value}`;
+      url += `&ordem=${filters.ordem.value}`;
+    }
+    url += `&page[page]=${pageNo}`;
 
     const body = await fetchApi(url).then(res => res.text());
 
     const loadedCheerio = parseHTML(body);
-    const load = loadedCheerio('div.top-novels.dark.col-6 > div.row.mb-2');
+    const novels: Plugin.NovelItem[] = [];
 
-    const novels: Plugin.NovelItem[] = load
-      .map((index, element) => ({
-        name: loadedCheerio(element).find('a.novel-title > h5').text(),
-        cover: loadedCheerio(element)
-          .find('a > div.card.c-size-1.border > img.card-image')
-          .attr('src'),
-        path: loadedCheerio(element).find('a.novel-title').attr('href') || '',
-      }))
-      .get()
-      .filter(novel => novel.name && novel.path);
+    loadedCheerio('div.row > div').each((i, el) => {
+      const novelElement = loadedCheerio(el);
+      const novelLink = novelElement.find('a[href*="/novels/"]');
+      const path = novelLink.attr('href');
+      if (path) {
+        const name = novelElement.find('h5').text();
+        const cover = novelElement.find('img').attr('src');
+        if (!novels.some(n => n.path === path)) {
+          novels.push({ name, cover: cover || defaultCover, path });
+        }
+      }
+    });
+
     return novels;
   }
   async parseNovel(novelPath: string): Promise<Plugin.SourceNovel> {
@@ -47,40 +52,17 @@ class NovelMania implements Plugin.PluginBase {
 
     const novel: Plugin.SourceNovel = {
       path: novelPath,
-      name:
-        loadedCheerio(
-          'div.col-md-8 > div.novel-info > div.d-flex.flex-row.align-items-center > h1',
-        )
-          .text()
-          .trim() || 'Sem título',
+      name: loadedCheerio('h1.post-title').text() || 'Sem título',
+      summary: loadedCheerio('.summary__content').text().trim() || '',
+      cover: loadedCheerio('.summary_image > a > img').attr('src') || defaultCover,
+      author: loadedCheerio('.author-content').text().trim(),
+      genres: loadedCheerio('.genres-content > a')
+        .map((i, el) => loadedCheerio(el).text())
+        .toArray()
+        .join(','),
     };
 
-    loadedCheerio('b').remove();
-
-    novel.name =
-      loadedCheerio(
-        'div.col-md-8 > div.novel-info > div.d-flex.flex-row.align-items-center > h1',
-      )
-        .text()
-        .trim() || 'Sem título';
-    novel.summary =
-      loadedCheerio('div.tab-pane.fade.show.active > div.text > p')
-        .text()
-        .trim() || '';
-    novel.cover =
-      loadedCheerio('div.novel-img > img.img-responsive').attr('src') ||
-      defaultCover;
-    novel.author = loadedCheerio('div.novel-info > span.authors.mb-1')
-      .text()
-      .trim();
-    novel.genres = loadedCheerio('div.tags > ul.list-tags.mb-0 > li > a')
-      .map((i, el) => loadedCheerio(el).text())
-      .toArray()
-      .join(',');
-
-    const status = loadedCheerio('div.novel-info > span.authors.mb-3')
-      .text()
-      .trim();
+    const status = loadedCheerio('.post-status > .post-content_item > .summary-content').text().trim();
     switch (status) {
       case 'Ativo':
         novel.status = NovelStatus.Ongoing;
@@ -96,15 +78,15 @@ class NovelMania implements Plugin.PluginBase {
     }
 
     const chapters: Plugin.ChapterItem[] = [];
-
-    loadedCheerio(
-      'div.accordion.capitulo > div.card > div.collapse > div.card-body.p-0 > ol > li',
-    ).each((i, el) => {
-      const chapterName = `${loadedCheerio(el).find('a > span.sub-vol').text().trim()} - ${loadedCheerio(el).find('a > strong').text().trim()}`;
+    loadedCheerio('ul.main > li.wp-manga-chapter').each((i, el) => {
+      const chapterName = loadedCheerio(el).find('a').text().trim();
       const chapterPath = loadedCheerio(el).find('a').attr('href');
-      if (chapterPath) chapters.push({ name: chapterName, path: chapterPath });
+      if (chapterPath) {
+        chapters.push({ name: chapterName, path: chapterPath });
+      }
     });
     novel.chapters = chapters;
+
     return novel;
   }
   async parseChapter(chapterPath: string): Promise<string> {
@@ -112,28 +94,31 @@ class NovelMania implements Plugin.PluginBase {
       res.text(),
     );
     const loadedCheerio = parseHTML(response);
-    return loadedCheerio('div#chapter-content').html() || '';
+    return loadedCheerio('div.reading-content').html() || '';
   }
   async searchNovels(
     searchTerm: string,
     pageNo: number,
   ): Promise<Plugin.NovelItem[]> {
-    const url = `${this.site}/novels?titulo=${searchTerm}&page=${pageNo}`;
-    const body = await fetchApi(url).then(res => res.text());
-    const loadedCheerio = parseHTML(body);
-    const load = loadedCheerio('div.top-novels.dark.col-6 > div.row.mb-2');
+    let url = `${this.site}/novels?titulo=${searchTerm}&page[page]=${pageNo}`;
 
-    const novels: Plugin.NovelItem[] = load
-      .map((index, element) => ({
-        name: loadedCheerio(element).find('a.novel-title > h5').text(),
-        cover: loadedCheerio(element)
-          .find('a > div.card.c-size-1.border > img.card-image')
-          .attr('src'),
-        path: loadedCheerio(element).find('a.novel-title').attr('href') || '',
-      }))
-      .get()
-      .filter(novel => novel.name && novel.path);
-    return novels;
+    const body = await fetchApi(url).then(res => res.text());
+
+    const loadedCheerio = parseHTML(body);
+    const novels: Plugin.NovelItem[] = [];
+
+    loadedCheerio('div.row > div').each((i, el) => {
+      const novelElement = loadedCheerio(el);
+      const novelLink = novelElement.find('a[href*="/novels/"]');
+      const path = novelLink.attr('href');
+      if (path) {
+        const name = novelElement.find('h5').text();
+        const cover = novelElement.find('img').attr('src');
+        if (!novels.some(n => n.path === path)) {
+          novels.push({ name, cover: cover || defaultCover, path });
+        }
+      }
+    });
 
     return novels;
   }
