@@ -1,7 +1,7 @@
 # LNReader Plugins
 
 <p>
-<img alt="LNReader plugins counting" src="https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/total.svg">
+<img alt="LNReader plugins counting" src="https://raw.githubusercontent.com/atiladpribeiro/lnreader-plugins/plugins/v3.0.0/total.svg">
 <img alt="GitHub issues by-label"  src="https://img.shields.io/github/issues/lnreader/lnreader-plugins/Source%20Request?color=success&label=source%20requests">
 <img  alt="GitHub issues by-label"  src="https://img.shields.io/github/issues/lnreader/lnreader-plugins/Bug?color=red&label=bugs">
 </p>
@@ -19,6 +19,10 @@ Repository to host plugins and related issues, and requests for
 
 - [Quick start](./docs/quickstart.md)
 - [Documentation](./docs/docs.md)
+
+## Plugin Link
+
+- `https://raw.githubusercontent.com/atiladpribeiro/lnreader-plugins/plugins/v3.0.0/plugins.min.json`
 
 ## Testing
 

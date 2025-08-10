@@ -22,13 +22,17 @@ const STATIC_LINK = `${USER_CONTENT_LINK}/public/static`;
 const PLUGIN_LINK = `${USER_CONTENT_LINK}/.js/src/plugins`;
 
 const DIST_DIR = '.dist';
+console.log('DIST_DIR:', DIST_DIR);
 
 const json = [];
 if (!fs.existsSync(DIST_DIR)) {
+  console.log('Creating .dist directory');
   fs.mkdirSync(DIST_DIR);
 }
 const jsonPath = path.join(DIST_DIR, 'plugins.json');
 const jsonMinPath = path.join(DIST_DIR, 'plugins.min.json');
+console.log('jsonPath:', jsonPath);
+console.log('jsonMinPath:', jsonMinPath);
 const pluginSet = new Set();
 let totalPlugins = 0;
 

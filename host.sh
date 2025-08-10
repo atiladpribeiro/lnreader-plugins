@@ -7,16 +7,16 @@ if [ -n "$exists" ]; then
     git branch -D $dist
 fi
 
-git checkout --orphan $dist
-
-if [ $? -eq 1 ]; then
-    # If checkout failed
-    echo "=========="
-    echo "Could not checkout branch dist! See the error above and fix it!"
-    exit 1
-fi
-
-git reset
+# git checkout --orphan $dist
+#
+# if [ $? -eq 1 ]; then
+#     # If checkout failed
+#     echo "=========="
+#     echo "Could not checkout branch dist! See the error above and fix it!"
+#     exit 1
+# fi
+#
+# git reset
 rm -rf .js
 npm run clearMultisrc
 npm run generate
@@ -29,9 +29,9 @@ if [ ! -d ".dist" ] || [ -z "$(ls -A .dist)" ]; then
     exit 1
 fi
 
-git add -f public/static .dist .js/src/plugins total.svg
-git commit -m "chore: Publish Plugins"
-git push -f origin $dist
+# git add -f public/static .dist .js/src/plugins total.svg
+# git commit -m "chore: Publish Plugins"
+# git push -f origin $dist
 
-git checkout -f $current
+# git checkout -f $current
 
